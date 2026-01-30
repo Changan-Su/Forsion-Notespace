@@ -10,6 +10,7 @@ import { HttpConnection } from './http';
 
 interface CloudDocStorageOptions extends DocStorageOptions {
   serverBaseUrl: string;
+  requestHeaders?: Record<string, string>;
 }
 
 export class StaticCloudDocStorage extends DocStorageBase<CloudDocStorageOptions> {
@@ -19,7 +20,10 @@ export class StaticCloudDocStorage extends DocStorageBase<CloudDocStorageOptions
     super({ ...options, readonlyMode: true });
   }
 
-  override connection = new HttpConnection(this.options.serverBaseUrl);
+  override connection = new HttpConnection(
+    this.options.serverBaseUrl,
+    this.options.requestHeaders
+  );
   override async pushDocUpdate(
     update: DocUpdate,
     _origin?: string

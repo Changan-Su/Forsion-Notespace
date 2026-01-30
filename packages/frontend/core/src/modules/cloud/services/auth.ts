@@ -53,7 +53,9 @@ export class AuthService extends Service {
   }
 
   private async onServerStarted() {
-    initAuth();
+    // Wait for initAuth to complete to ensure token is written to IndexedDB
+    // before any WebSocket connections are made
+    await initAuth();
 
     const server = this.serverService.server;
     const baseUrl = server.baseUrl;

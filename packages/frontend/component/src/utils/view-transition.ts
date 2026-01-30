@@ -19,13 +19,40 @@ export function startScopedViewTransition(
 
     scopes.forEach(setScope);
 
-    const vt = document.startViewTransition(cb);
+    let vt: ViewTransition;
+    try {
+      vt = document.startViewTransition(cb);
+    } catch (err) {
+      // If a view transition is already in progress, the new one will be skipped.
+      // In this case, we still need to execute the callback and clean up scopes.
+      scopes.forEach(rmScope);
+      try {
+        cb();
+      } catch (cbErr) {
+        console.error(cbErr);
+      }
+      return;
+    }
+
     const timeoutPromise = new Promise<void>((_, reject) => {
       setTimeout(() => reject(new Error('View transition timeout')), timeout);
     });
 
     Promise.race([vt.finished, timeoutPromise])
-      .catch(err => console.error(`View transition[${scope}] failed: ${err}`))
+      .catch(err => {
+        // Ignore "Skipped ViewTransition" errors - these are expected when
+        // multiple transitions are triggered in quick succession
+        const errStr = String(err);
+        if (
+          errStr.includes('Skipped') ||
+          errStr.includes('AbortError') ||
+          errStr.includes('transition')
+        ) {
+          // Silently ignore transition skip errors
+          return;
+        }
+        console.error(`View transition[${scope}] failed: ${err}`);
+      })
       .finally(() => scopes.forEach(rmScope));
   } else {
     cb()?.catch(console.error);

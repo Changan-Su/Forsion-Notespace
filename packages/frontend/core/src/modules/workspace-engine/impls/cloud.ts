@@ -67,6 +67,7 @@ import {
   GraphQLService,
   WorkspaceServerService,
 } from '../../cloud';
+import { getToken } from '../../../utils/authRedirect';
 import type { GlobalState } from '../../storage';
 import type {
   Workspace,
@@ -330,9 +331,22 @@ class CloudWorkspaceFlavourProvider implements WorkspaceFlavourProvider {
     // get information from both cloud and local storage
 
     // we use affine 'static' storage here, which use http protocol, no need to websocket.
+    // Get auth token for authenticated requests
+    let requestHeaders: Record<string, string> | undefined;
+    try {
+      const token = getToken();
+      if (token) {
+        requestHeaders = {
+          Authorization: `Bearer ${token}`,
+        };
+      }
+    } catch {
+      // getToken may throw in worker context (no localStorage)
+    }
     const cloudStorage = new StaticCloudDocStorage({
       id: id,
       serverBaseUrl: this.server.serverMetadata.baseUrl,
+      requestHeaders,
     });
     const docStorage = new this.DocStorageType({
       id: id,
