@@ -2,6 +2,7 @@ import { DebugLogger } from '@affine/debug';
 import { UserFriendlyError } from '@affine/error';
 import { fromPromise, Service } from '@toeverything/infra';
 
+import { getToken } from '../../../utils/authRedirect';
 import type { ServerService } from './server';
 
 const logger = new DebugLogger('affine:fetch');
@@ -51,17 +52,29 @@ export class FetchService extends Service {
     let res: Response;
 
     try {
-      res = await globalThis.fetch(
-        new URL(input, this.serverService.server.serverMetadata.baseUrl),
-        {
-          ...init,
-          signal: abortController.signal,
-          headers: {
-            ...init?.headers,
-            'x-affine-version': BUILD_CONFIG.appVersion,
-          },
-        }
-      );
+      // In dev mode with empty baseUrl, use relative paths to enable webpack proxy
+      const baseUrl = this.serverService.server.serverMetadata.baseUrl;
+      const url = baseUrl === '' ? input : new URL(input, baseUrl);
+      
+      let token: string | null = null;
+      try {
+        token = getToken();
+      } catch {
+        // getToken may throw in worker context (no localStorage)
+      }
+      const authHeaders: Record<string, string> = {
+        ...(init?.headers as Record<string, string>),
+        'x-affine-version': BUILD_CONFIG.appVersion,
+      };
+      if (token) {
+        authHeaders['Authorization'] = `Bearer ${token}`;
+      }
+
+      res = await globalThis.fetch(url, {
+        ...init,
+        signal: abortController.signal,
+        headers: authHeaders,
+      });
     } catch (err: any) {
       const isAbort =
         err?.name === 'AbortError' ||

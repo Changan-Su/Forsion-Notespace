@@ -6,17 +6,17 @@ import {
 
 import type { ServerConfig, ServerMetadata } from './types';
 
+/** Notebase backend URL in debug – when server uses this, auth uses Forsion unified login redirect */
+export const FORSION_NOTEBASE_DEBUG_BASE_URL = 'http://localhost:3010';
+
 export const BUILD_IN_SERVERS: (ServerMetadata & { config: ServerConfig })[] =
   environment.isSelfHosted
     ? [
         {
           id: 'affine-cloud',
           baseUrl: location.origin,
-          // selfhosted baseUrl is `location.origin`
-          // this is ok for web app, but not for desktop app
-          // since we never build desktop app in selfhosted mode, so it's fine
           config: {
-            serverName: 'Affine Selfhost',
+            serverName: 'Forsion Notebase',
             features: [],
             oauthProviders: [],
             type: ServerDeploymentType.Selfhosted,
@@ -35,22 +35,15 @@ export const BUILD_IN_SERVERS: (ServerMetadata & { config: ServerConfig })[] =
             id: 'affine-cloud',
             baseUrl: BUILD_CONFIG.isElectron
               ? 'http://localhost:8080'
-              : location.origin,
+              : FORSION_NOTEBASE_DEBUG_BASE_URL, // Notebase backend in debug
             config: {
-              serverName: 'Affine Cloud',
+              serverName: 'Forsion Notebase',
               features: [
                 ServerFeature.Indexer,
-                ServerFeature.Copilot,
-                ServerFeature.CopilotEmbedding,
-                ServerFeature.OAuth,
-                ServerFeature.Payment,
                 ServerFeature.LocalWorkspace,
               ],
-              oauthProviders: [
-                OAuthProviderType.Google,
-                OAuthProviderType.Apple,
-              ],
-              type: ServerDeploymentType.Affine,
+              oauthProviders: [],
+              type: ServerDeploymentType.Selfhosted,
               credentialsRequirement: {
                 password: {
                   minLength: 8,

@@ -5,9 +5,11 @@ import { OnEvent, Service } from '@toeverything/infra';
 import { nanoid } from 'nanoid';
 import { distinctUntilChanged, map, skip } from 'rxjs';
 
+import { initAuth, logout, validateAndRedirect } from '../../../utils/authRedirect';
 import type { GlobalDialogService } from '../../dialogs';
 import { ApplicationFocused } from '../../lifecycle';
 import type { UrlService } from '../../url';
+import { FORSION_NOTEBASE_DEBUG_BASE_URL } from '../constant';
 import { AuthSession } from '../entities/session';
 import { AccountChanged } from '../events/account-changed';
 import { AccountLoggedIn } from '../events/account-logged-in';
@@ -15,6 +17,7 @@ import { AccountLoggedOut } from '../events/account-logged-out';
 import { ServerStarted } from '../events/server-started';
 import type { AuthStore } from '../stores/auth';
 import type { FetchService } from './fetch';
+import type { ServerService } from './server';
 
 @OnEvent(ApplicationFocused, e => e.onApplicationFocused)
 @OnEvent(ServerStarted, e => e.onServerStarted)
@@ -25,7 +28,8 @@ export class AuthService extends Service {
     private readonly fetchService: FetchService,
     private readonly store: AuthStore,
     private readonly urlService: UrlService,
-    private readonly dialogService: GlobalDialogService
+    private readonly dialogService: GlobalDialogService,
+    private readonly serverService: ServerService
   ) {
     super();
 
@@ -48,7 +52,22 @@ export class AuthService extends Service {
       });
   }
 
-  private onServerStarted() {
+  private async onServerStarted() {
+    initAuth();
+
+    const server = this.serverService.server;
+    const baseUrl = server.baseUrl;
+    const isForsionNotebase =
+      baseUrl === FORSION_NOTEBASE_DEBUG_BASE_URL ||
+      (typeof location !== 'undefined' &&
+        environment.isSelfHosted &&
+        baseUrl === location.origin);
+
+    if (isForsionNotebase) {
+      const valid = await validateAndRedirect(baseUrl, 'notebase');
+      if (!valid) return;
+    }
+
     this.session.revalidate();
   }
 
@@ -188,6 +207,20 @@ export class AuthService extends Service {
   async signOut() {
     await this.store.signOut();
     this.store.setCachedAuthSession(null);
+
+    // If using Forsion Notebase, also clear Forsion token and redirect to login
+    const baseUrl = this.serverService.server.baseUrl;
+    const isForsionNotebase =
+      baseUrl === FORSION_NOTEBASE_DEBUG_BASE_URL ||
+      (typeof location !== 'undefined' &&
+        environment.isSelfHosted &&
+        baseUrl === location.origin);
+
+    if (isForsionNotebase) {
+      logout('notebase');
+      return; // logout() will redirect, no need to revalidate
+    }
+
     this.session.revalidate();
   }
 

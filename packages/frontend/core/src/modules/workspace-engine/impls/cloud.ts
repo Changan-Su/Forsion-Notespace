@@ -589,11 +589,12 @@ class CloudWorkspaceFlavourProvider implements WorkspaceFlavourProvider {
         applyUpdate(rootDoc, rootDocBuffer.bin);
       }
 
-      const docIds = (
-        rootDoc.getMap('meta').get('pages') as YArray<YMap<string>>
-      )
-        ?.map(page => page.get('id'))
-        .filter(Boolean) as string[];
+      const docIds =
+        (
+          rootDoc.getMap('meta').get('pages') as YArray<YMap<string>>
+        )
+          ?.map(page => page.get('id'))
+          .filter(Boolean) ?? [];
 
       const propertiesDBBuffer = await docStorage.getDoc('db$docProperties');
       const propertiesDB = new YDoc({ guid: 'db$docProperties' });

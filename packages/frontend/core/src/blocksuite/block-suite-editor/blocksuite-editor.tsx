@@ -215,10 +215,11 @@ const BlockSuiteEditorImpl = ({
     let canceled = false;
 
     // provide image proxy endpoint to blocksuite
-    const imageProxyUrl = new URL(
-      BUILD_CONFIG.imageProxyUrl,
-      server.baseUrl
-    ).toString();
+    // Handle empty baseUrl (dev mode with webpack proxy)
+    const baseUrl = server.baseUrl;
+    const imageProxyUrl = baseUrl === '' 
+      ? BUILD_CONFIG.imageProxyUrl 
+      : new URL(BUILD_CONFIG.imageProxyUrl, baseUrl).toString();
 
     editor.std.clipboard.use(customImageProxyMiddleware(imageProxyUrl));
     page.get(ImageProxyService).setImageProxyURL(imageProxyUrl);

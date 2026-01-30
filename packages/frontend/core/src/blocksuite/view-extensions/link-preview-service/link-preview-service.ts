@@ -30,10 +30,10 @@ export function patchLinkPreviewService(
   let linkPreviewUrl: string;
   try {
     const server = framework.get(ServerService).server;
-    linkPreviewUrl = new URL(
-      BUILD_CONFIG.linkPreviewUrl || '/',
-      server.baseUrl
-    ).toString();
+    const baseUrl = server.baseUrl;
+    const path = BUILD_CONFIG.linkPreviewUrl || '/';
+    // Handle empty baseUrl (dev mode with webpack proxy)
+    linkPreviewUrl = baseUrl === '' ? path : new URL(path, baseUrl).toString();
   } catch (err) {
     console.error(
       'Invalid BUILD_CONFIG.linkPreviewUrl, falling back to default',

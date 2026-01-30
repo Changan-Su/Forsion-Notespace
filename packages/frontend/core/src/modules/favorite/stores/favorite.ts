@@ -70,6 +70,10 @@ export class FavoriteStore extends Store {
     key: string;
     index: string;
   }): FavoriteRecord | undefined {
+    // Guard against undefined or invalid data
+    if (!data || !data.key) {
+      return undefined;
+    }
     const key = this.parseKey(data.key);
     if (!key) {
       return undefined;

@@ -169,10 +169,18 @@ class SocketManager {
   refCount = 0;
 
   constructor(endpoint: string, isSelfHosted: boolean) {
+    // Validate endpoint URL, default to http: protocol if invalid
+    let isSecure = false;
+    try {
+      isSecure = new URL(endpoint).protocol === 'https:';
+    } catch {
+      // Invalid URL, default to false (http)
+      console.warn('Invalid socket endpoint URL:', endpoint);
+    }
     this.socketIOManager = new SocketIOManager(endpoint, {
       autoConnect: false,
       transports: isSelfHosted ? ['polling', 'websocket'] : ['websocket'], // self-hosted server may not support websocket
-      secure: new URL(endpoint).protocol === 'https:',
+      secure: isSecure,
       // we will handle reconnection by ourselves
       reconnection: false,
     });

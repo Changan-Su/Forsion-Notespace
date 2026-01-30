@@ -8,9 +8,9 @@ export class EventSourceService extends Service {
   }
 
   eventSource = (url: string, eventSourceInitDict?: EventSourceInit) => {
-    return new EventSource(
-      new URL(url, this.serverService.server.baseUrl),
-      eventSourceInitDict
-    );
+    // In dev mode with empty baseUrl, use relative paths to enable webpack proxy
+    const baseUrl = this.serverService.server.baseUrl;
+    const eventSourceUrl = baseUrl === '' ? url : new URL(url, baseUrl).toString();
+    return new EventSource(eventSourceUrl, eventSourceInitDict);
   };
 }
